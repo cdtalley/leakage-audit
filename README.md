@@ -5,7 +5,7 @@
 
 **Find target leakage, temporal leakage and post-outcome features in tabular ML data before they inflate your metrics.**
 
-A model that scores 0.99 AUC in a notebook and falls apart in production usually is not broken. Its features are. `leakage-audit` is a small library and CLI that scans a dataset column by column and tells you which features could not have been known at prediction time, with a plain-English reason for each one.
+A model that scores 0.99 AUC in a notebook and falls apart in production usually is not broken. Its features are. `leakage-audit` is a library and CLI that scans a dataset column by column and tells you which features could not have been known at prediction time, with a plain-English reason for each one.
 
 It grew out of a real incident: an inherited churn model whose best feature was an `exit_date` column that only exists *after* a customer leaves. The write-up is here: [The Model Wasn't Broken. The Features Were.](https://medium.com/@cdraket/the-model-wasnt-broken-the-features-were-ee15ec1ce485)
 
