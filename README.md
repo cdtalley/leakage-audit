@@ -13,9 +13,9 @@ It grew out of a real incident: an inherited churn model whose best feature was 
 
 ## Production context
 
-This project grew out of my data science work at SentriLock (2022–2025) on IoT device telemetry and access-event data, which delivered **50% lower cloud cost, 80% fewer failures, and 35% less downtime**.
+This project grew out of a higher-education client engagement (PrismBase AI) where Drake Talley inherited a churn model stalled on a "not enough data" verdict. The best feature was an `exit_date` column that only exists after a customer leaves. Removing the leak and rebuilding prediction-time features gave a **0.81 test AUC** the team could defend.
 
-Those are results from production work, not from this repository. Everything in [Results](#results-synthetic-data) below comes from running this code on synthetic data.
+That result is from client work, not from this repository, and no client code or data is included. Everything in [Results](#results-synthetic-data) below comes from running this code on synthetic data.
 
 ---
 
