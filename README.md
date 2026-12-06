@@ -1,6 +1,5 @@
 # leakage-audit
 
-[![CI](https://github.com/cdtalley/leakage-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/cdtalley/leakage-audit/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
@@ -11,6 +10,12 @@ A model that scores 0.99 AUC in a notebook and falls apart in production usually
 It grew out of a real incident: an inherited churn model whose best feature was an `exit_date` column that only exists *after* a customer leaves. The write-up is here: [The Model Wasn't Broken. The Features Were.](https://medium.com/@cdraket/the-model-wasnt-broken-the-features-were-ee15ec1ce485)
 
 ![AUC before and after removing leaked columns](docs/auc_drop.png)
+
+## Production context
+
+This project grew out of my data science work at SentriLock (2022–2025) on IoT device telemetry and access-event data, which delivered **50% lower cloud cost, 80% fewer failures, and 35% less downtime**.
+
+Those are results from production work, not from this repository. Everything in [Results](#results-synthetic-data) below comes from running this code on synthetic data.
 
 ---
 
@@ -28,19 +33,60 @@ Leakage hides in ordinary-looking columns:
 
 Dropping the one column you already suspect is rarely enough. In the demo below, removing `exit_date` alone leaves the AUC at 1.000, because three other columns carry the same information.
 
-## Approach
+## Methodology
 
-Each check looks at one column and answers one question, so every finding is explainable:
+The audit runs five independent checks on every candidate feature. Each check looks at one column and answers one question, so every finding comes with a reason a reviewer can verify by hand.
 
-| Check | Question | Severity |
+| Check | How it is detected | Threshold | Severity |
+|---|---|---|---|
+| `single_feature_auc` | Train a depth-3 decision tree (min 20 rows per leaf) on that column alone with 5-fold stratified CV and score the out-of-fold predictions with ROC AUC. Report `max(AUC, 1 - AUC)` so inverse proxies count too. | >= 0.90 high, >= 0.80 medium | high / medium |
+| `missingness_proxy` | Use the null indicator of the column as a score and compute its AUC against the target. | AUC >= 0.75 | high |
+| `post_cutoff_dates` | Parse the column as dates and compare each value with the prediction time, either a per-row `--cutoff-col` or a global `--cutoff`. | >= 1% of non-null values in the future | high |
+| `suspicious_name` | Regex match on outcome-like names (`exit`, `churn`, `cancel`, `terminat`, `closed`, `refund`, `chargeback`, `winback`, `retention_offer`, `outcome`, `resolution`, `final`, `end_date`). | any match | low |
+| `identifier` | Ratio of unique values to rows for non-float, non-date columns. | >= 95% unique | info |
+
+**Encoding.** Numeric and boolean columns are used as is. Date columns become *days relative to the prediction time* when a cutoff is given, which is what lets a tree split on "this happened after the snapshot". Categorical columns are target-encoded *inside each training fold*, so the encoding never sees the rows it is scored on and the check cannot leak itself. Missing values become a sentinel below the observed range, so the tree can split on missingness directly.
+
+**False-positive handling.**
+
+- Out-of-fold scoring with a shallow, regularized tree stops a high-cardinality column from memorizing its way to a high AUC.
+- Near-unique ID columns are reported as `info` and excluded from AUC scoring instead of being flagged as leaks.
+- Name matches are `low` severity on purpose: a column called `final_score` might be fine. They prompt a check rather than block a build.
+- A strong single-feature AUC can be a legitimately strong feature, so medium findings are review items. Only high findings fail the `--fail-on high` gate.
+- On the demo data, all 7 honest features score between 0.501 and 0.667 single-feature AUC, well below the 0.80 medium threshold, and none are flagged. On pure Gaussian noise the test suite asserts zero medium or high findings.
+- Every threshold is a field on `AuditConfig`, so teams can tune them to their data.
+
+## Example findings format
+
+Each finding is a flat record. In Python it is a frozen `Finding` dataclass; with `--json` it is written as:
+
+```json
+{
+  "target": "churned",
+  "n_rows": 6000,
+  "base_rate": 0.2503,
+  "findings": [
+    {
+      "column": "exit_date",
+      "check": "single_feature_auc",
+      "severity": "high",
+      "score": 1.0,
+      "detail": "this column alone reaches out-of-fold AUC 1.000"
+    }
+  ],
+  "feature_auc": { "tenure_months": 0.6668, "region": 0.5013, "exit_date": 1.0 }
+}
+```
+
+| Field | Type | Meaning |
 |---|---|---|
-| `single_feature_auc` | Can this column *alone* predict the target? Out-of-fold AUC of a depth-3 tree, with categorical target encoding fit inside each fold so the check cannot leak itself. | high at >= 0.90, medium at >= 0.80 |
-| `missingness_proxy` | Does *whether the value is null* predict the target? | high at AUC >= 0.75 |
-| `post_cutoff_dates` | Does a date column hold values after the prediction time (a per-row `--cutoff-col` or a global `--cutoff`)? | high at >= 1% of rows |
-| `suspicious_name` | Does the name look like an outcome (`exit`, `cancel`, `refund`, `winback`, ...)? | low (a prompt to confirm, not a verdict) |
-| `identifier` | Is the column a near-unique ID? | info, and excluded from scoring |
+| `column` | string | Column the finding is about |
+| `check` | string | One of the five checks above |
+| `severity` | `info` / `low` / `medium` / `high` | Findings are sorted by severity, then score |
+| `score` | float | AUC for AUC checks, fraction for `post_cutoff_dates`, unique ratio for `identifier`, 1.0 for name matches |
+| `detail` | string | Human-readable reason |
 
-Dates are scored as *days relative to the prediction time*, which is what lets the tool see that a value sits in the future. Missing values are encoded as a sentinel the tree can split on, because "missing" is often the leak.
+The markdown renderer (`AuditReport.to_markdown()`, and the default CLI output) turns the same records into a table. A full real example is in [`examples/sample_report.md`](examples/sample_report.md), with the matching JSON in [`examples/sample_findings.json`](examples/sample_findings.json). Both are produced by running the CLI on the synthetic dataset with `python examples/make_sample_report.py`.
 
 ## Results (synthetic data)
 
@@ -60,7 +106,7 @@ The 0.754 is the number you could actually defend in front of stakeholders. Ever
 
 ![Single-feature AUC per column](docs/single_feature_auc.png)
 
-The full findings table is in [`docs/audit_report.md`](docs/audit_report.md).
+The full findings table from the demo is in [`docs/audit_report.md`](docs/audit_report.md), and a sample CLI report is in [`examples/sample_report.md`](examples/sample_report.md).
 
 ## Quickstart
 
@@ -71,6 +117,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
 make demo        # or: python -m leakage_audit demo --out docs
+make sample      # regenerate examples/sample_report.md
 ```
 
 Scan your own data:
@@ -111,8 +158,8 @@ leakage-audit/
 │   ├── demo.py        # end-to-end demo that writes docs/
 │   └── cli.py         # `leakage-audit scan` and `leakage-audit demo`
 ├── tests/             # pytest suite (checks, CLI gate, demo artifacts)
+├── examples/          # sample CLI report + JSON and the script that regenerates them
 ├── docs/              # generated charts, report and results.json
-├── .github/workflows/ci.yml
 ├── Makefile
 └── pyproject.toml
 ```
@@ -124,7 +171,7 @@ make test    # pytest
 make lint    # ruff check + ruff format --check
 ```
 
-CI runs lint, tests and a demo smoke run on Python 3.10 and 3.12.
+The test suite has 17 tests covering every check, the CLI gate and the demo artifacts.
 
 ## Limitations
 

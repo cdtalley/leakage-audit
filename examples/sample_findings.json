@@ -1,0 +1,90 @@
+{
+  "target": "churned",
+  "n_rows": 6000,
+  "base_rate": 0.2503,
+  "findings": [
+    {
+      "column": "exit_date",
+      "check": "single_feature_auc",
+      "severity": "high",
+      "score": 1.0,
+      "detail": "this column alone reaches out-of-fold AUC 1.000"
+    },
+    {
+      "column": "exit_date",
+      "check": "missingness_proxy",
+      "severity": "high",
+      "score": 1.0,
+      "detail": "null in 0.0% of positives vs 100.0% of negatives; missingness itself encodes the label"
+    },
+    {
+      "column": "exit_date",
+      "check": "post_cutoff_dates",
+      "severity": "high",
+      "score": 1.0,
+      "detail": "100.0% of non-null values fall after the prediction time"
+    },
+    {
+      "column": "last_invoice_date",
+      "check": "single_feature_auc",
+      "severity": "high",
+      "score": 1.0,
+      "detail": "this column alone reaches out-of-fold AUC 1.000"
+    },
+    {
+      "column": "account_status",
+      "check": "single_feature_auc",
+      "severity": "high",
+      "score": 0.9519042788065594,
+      "detail": "this column alone reaches out-of-fold AUC 0.952"
+    },
+    {
+      "column": "winback_offers_sent",
+      "check": "single_feature_auc",
+      "severity": "high",
+      "score": 0.9234232820741753,
+      "detail": "this column alone reaches out-of-fold AUC 0.923"
+    },
+    {
+      "column": "last_invoice_date",
+      "check": "post_cutoff_dates",
+      "severity": "high",
+      "score": 0.7496666666666667,
+      "detail": "75.0% of non-null values fall after the prediction time"
+    },
+    {
+      "column": "exit_date",
+      "check": "suspicious_name",
+      "severity": "low",
+      "score": 1.0,
+      "detail": "name matches outcome-like pattern /exit/; confirm it is known at prediction time"
+    },
+    {
+      "column": "winback_offers_sent",
+      "check": "suspicious_name",
+      "severity": "low",
+      "score": 1.0,
+      "detail": "name matches outcome-like pattern /winback/; confirm it is known at prediction time"
+    },
+    {
+      "column": "customer_id",
+      "check": "identifier",
+      "severity": "info",
+      "score": 1.0,
+      "detail": "100.0% unique values; looks like an ID and should not be a feature"
+    }
+  ],
+  "feature_auc": {
+    "tenure_months": 0.6668,
+    "contract": 0.6191,
+    "monthly_charges": 0.5303,
+    "support_tickets_90d": 0.5932,
+    "days_since_last_login": 0.5882,
+    "autopay": 0.554,
+    "region": 0.5013,
+    "exit_date": 1.0,
+    "account_status": 0.9519,
+    "winback_offers_sent": 0.9234,
+    "last_invoice_date": 1.0
+  }
+}

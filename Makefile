@@ -1,4 +1,4 @@
-.PHONY: install test lint demo
+.PHONY: install test lint demo sample
 
 install:
 	pip install -e ".[dev]"
@@ -11,3 +11,6 @@ lint:
 
 demo:
 	python -m leakage_audit demo --out docs
+
+sample:
+	python examples/make_sample_report.py
