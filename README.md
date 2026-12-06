@@ -102,6 +102,8 @@ The demo generates **6,000 synthetic customers** (no real records) with an hones
 |---:|---:|---:|
 | 4 | 4 | 0 |
 
+Numbers were generated on Python 3.12 with scikit-learn 1.9.1. Library versions can move the honest AUC in the third decimal (a clean run on Python 3.10 gave 0.752); the leak detection results are identical.
+
 The 0.754 is the number you could actually defend in front of stakeholders. Every point above it was the model reading the answer key.
 
 ![Single-feature AUC per column](docs/single_feature_auc.png)
