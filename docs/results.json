@@ -1,0 +1,54 @@
+{
+  "rows": 6000,
+  "churn_rate": 0.2503,
+  "planted_leaks": [
+    "exit_date",
+    "account_status",
+    "winback_offers_sent",
+    "last_invoice_date"
+  ],
+  "flagged_high": [
+    "account_status",
+    "exit_date",
+    "last_invoice_date",
+    "winback_offers_sent"
+  ],
+  "planted_leaks_caught": [
+    "account_status",
+    "exit_date",
+    "last_invoice_date",
+    "winback_offers_sent"
+  ],
+  "false_positives": [],
+  "stages": [
+    {
+      "stage": "all columns",
+      "n_features": 11,
+      "test_auc": 1.0
+    },
+    {
+      "stage": "drop exit_date only",
+      "n_features": 10,
+      "test_auc": 1.0
+    },
+    {
+      "stage": "drop all flagged (honest)",
+      "n_features": 7,
+      "test_auc": 0.7538
+    }
+  ],
+  "single_feature_auc": {
+    "tenure_months": 0.667,
+    "contract": 0.619,
+    "monthly_charges": 0.53,
+    "support_tickets_90d": 0.593,
+    "days_since_last_login": 0.588,
+    "autopay": 0.554,
+    "region": 0.501,
+    "exit_date": 1.0,
+    "account_status": 0.952,
+    "winback_offers_sent": 0.923,
+    "last_invoice_date": 1.0
+  },
+  "seed": 42
+}
