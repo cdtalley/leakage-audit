@@ -79,6 +79,7 @@ checks_tbl = table(
 )
 
 body = ""
+body += section("plain", "In plain language", "<p>A prediction model can look nearly perfect in testing because one of its inputs secretly contains the answer, such as a cancellation date in a model that predicts cancellations. This project scans a dataset column by column and flags inputs that could not have been known at prediction time, with a reason for each. On a synthetic dataset with four planted leaks it caught all four, raised no false alarms on the seven honest columns, and the model's score dropped from a fake 1.000 to an honest 0.754. Catching this early keeps a team from shipping a model that fails in its first week of real use.</p>")
 body += section(
     "what",
     "What it does",
