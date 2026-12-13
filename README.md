@@ -2,6 +2,8 @@
 
 **[Live demo: https://leakage-audit-eight.vercel.app](https://leakage-audit-eight.vercel.app)** (results from this repo's committed synthetic-data run)
 
+[![Live demo page: top of the page, desktop](docs/demo-screenshot.png)](https://leakage-audit-eight.vercel.app)
+
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
@@ -12,6 +14,10 @@ A model that scores 0.99 AUC in a notebook and falls apart in production usually
 It grew out of a real incident: an inherited churn model whose best feature was an `exit_date` column that only exists *after* a customer leaves. The write-up is here: [The Model Wasn't Broken. The Features Were.](https://medium.com/@cdraket/the-model-wasnt-broken-the-features-were-ee15ec1ce485)
 
 ![AUC before and after removing leaked columns](docs/auc_drop.png)
+
+## In plain language
+
+A prediction model can look nearly perfect in testing because one of its inputs secretly contains the answer, such as a cancellation date in a model that predicts cancellations. This project scans a dataset column by column and flags inputs that could not have been known at prediction time, with a reason for each. On a synthetic dataset with four planted leaks it caught all four, raised no false alarms on the seven honest columns, and the model's score dropped from a fake 1.000 to an honest 0.754. Catching this early keeps a team from shipping a model that fails in its first week of real use.
 
 ## Production context
 
@@ -111,6 +117,18 @@ The 0.754 is the number you could actually defend in front of stakeholders. Ever
 ![Single-feature AUC per column](docs/single_feature_auc.png)
 
 The full findings table from the demo is in [`docs/audit_report.md`](docs/audit_report.md), and a sample CLI report is in [`examples/sample_report.md`](examples/sample_report.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    D[Tabular dataset<br/>and target column] --> C[Five per-column checks<br/>single-feature AUC, missingness proxy,<br/>post-cutoff dates, suspicious name, identifier]
+    X[Prediction cutoff<br/>global or per row] --> C
+    C --> F[Findings<br/>severity and a reason per column]
+    F --> R[Report<br/>text and JSON]
+    F --> G[CLI gate<br/>exit 1 on any high finding]
+    F --> E[Staged-removal experiment<br/>holdout AUC before and after]
+```
 
 ## Quickstart
 
