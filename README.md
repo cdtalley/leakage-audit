@@ -25,6 +25,12 @@ This project grew out of a higher-education client engagement (PrismBase AI) whe
 
 That result is from client work, not from this repository, and no client code or data is included. Everything in [Results](#results-synthetic-data) below comes from running this code on synthetic data.
 
+## Design decisions
+
+- Each column is scored by a depth-3 tree with out-of-fold predictions, so a high-cardinality column cannot memorize its way to a high AUC (`single_feature_auc` in the methodology below).
+- Near-unique identifiers are reported as info and left out of AUC scoring. A name that looks like an outcome is low severity and does not fail `--fail-on high` by itself.
+- Only high findings fail the gate. A strong but legitimate feature stays a review item at medium. Thresholds live on `AuditConfig`.
+
 ---
 
 ## The problem
